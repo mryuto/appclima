@@ -758,32 +758,50 @@
       hoverDot.setAttribute("cy", closest.y);
       hoverDot.setAttribute("stroke", tempToColor(closest.temp));
 
-      const clampedPx = Math.min(Math.max((closest.x / width) * rect.width, 82), rect.width - 82);
-      tooltip.style.left = `${clampedPx}px`;
       tooltip.classList.remove("hidden");
 
-      const topRect = tooltip.getBoundingClientRect();
-      tooltip.classList.add("is-bottom");
-      const bottomRect = tooltip.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      const tooltipRect = tooltip.getBoundingClientRect();
+      const pointX = rect.left + (closest.x / width) * rect.width - stageRect.left;
+      const pointY = rect.top + (closest.y / height) * rect.height - stageRect.top;
+      const gap = 6;
+      const edgePadding = 8;
+      const top = Math.min(
+        Math.max(pointY, edgePadding + tooltipRect.height / 2),
+        stage.clientHeight - edgePadding - tooltipRect.height / 2
+      );
       const maxLabel = [...svg.querySelectorAll("text")].find((label) =>
         label.textContent.startsWith("Máx ")
       );
       const maxLabelRect = maxLabel?.getBoundingClientRect();
-      const overlapsMax = (tooltipRect) =>
+      const overlapsMaxLabel = (left) =>
         maxLabelRect &&
-        tooltipRect.left < maxLabelRect.right &&
-        tooltipRect.right > maxLabelRect.left &&
-        tooltipRect.top < maxLabelRect.bottom &&
-        tooltipRect.bottom > maxLabelRect.top;
-      const topOverlapsMax = overlapsMax(topRect);
-      const bottomOverlapsMax = overlapsMax(bottomRect);
-      let showAtBottom = closest.y < height / 2;
-      if (showAtBottom && bottomOverlapsMax && !topOverlapsMax) {
-        showAtBottom = false;
-      } else if (!showAtBottom && topOverlapsMax && !bottomOverlapsMax) {
-        showAtBottom = true;
-      }
-      tooltip.classList.toggle("is-bottom", showAtBottom);
+        stageRect.left + left < maxLabelRect.right &&
+        stageRect.left + left + tooltipRect.width > maxLabelRect.left &&
+        stageRect.top + top - tooltipRect.height / 2 < maxLabelRect.bottom &&
+        stageRect.top + top + tooltipRect.height / 2 > maxLabelRect.top;
+      const candidates = [
+        { side: "right", left: pointX + gap },
+        { side: "left", left: pointX - gap - tooltipRect.width },
+      ].map((candidate) => ({
+        ...candidate,
+        fits: candidate.left >= edgePadding &&
+          candidate.left + tooltipRect.width <= stage.clientWidth - edgePadding,
+        overlapsMax: overlapsMaxLabel(candidate.left),
+      }));
+      const fittingCandidates = candidates.filter((candidate) => candidate.fits);
+      const preferredCandidate = fittingCandidates.find((candidate) => !candidate.overlapsMax)
+        || fittingCandidates[0];
+      const chosenCandidate = preferredCandidate
+        || (pointX < stage.clientWidth / 2 ? candidates[0] : candidates[1]);
+      const left = Math.min(
+        Math.max(chosenCandidate.left, edgePadding),
+        stage.clientWidth - edgePadding - tooltipRect.width
+      );
+      tooltip.classList.toggle("is-side-left", chosenCandidate.side === "left");
+      tooltip.classList.toggle("is-side-right", chosenCandidate.side === "right");
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
 
       const diff = closest.temp - state.chartAvg;
       $("tooltipTime").textContent = closest.label;

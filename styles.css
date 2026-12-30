@@ -962,7 +962,6 @@ button {
 
 .chart-tooltip {
   position: absolute;
-  top: 14px;
   left: 0;
   min-width: 140px;
   padding: 10px 12px;
@@ -971,14 +970,13 @@ button {
   border: 1px solid var(--border-strong);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   pointer-events: none;
-  transform: translateX(-50%);
   transition: opacity 0.12s ease;
   z-index: 4;
 }
 
-.chart-tooltip.is-bottom {
-  top: auto;
-  bottom: 46px;
+.chart-tooltip.is-side-left,
+.chart-tooltip.is-side-right {
+  transform: translateY(-50%);
 }
 
 .tooltip-time {
