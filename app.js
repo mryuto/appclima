@@ -1,8 +1,19 @@
 (() => {
   "use strict";
 
-  const API_URL =
-    "https://api.open-meteo.com/v1/forecast?latitude=-25.2865&longitude=-57.647&daily=weather_code&hourly=temperature_2m&timezone=auto";
+  const CITIES = window.APP_CITIES;
+
+  function buildApiUrl(cityName) {
+    const { latitude, longitude } = CITIES[cityName];
+    const params = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      daily: "weather_code",
+      hourly: "temperature_2m",
+      timezone: "auto",
+    });
+    return `https://api.open-meteo.com/v1/forecast?${params}`;
+  }
 
   // Complete WMO weather code dictionary (Open-Meteo standard)
   const WMO_CODES = {
@@ -103,6 +114,7 @@
     currentHourKey: null,
     chartMode: "day", // "day" | "week"
     unit: "C", // "C" | "F"
+    cityName: new URLSearchParams(window.location.search).get("ciudad") || "Asunción",
     usingSample: false,
     lastUpdated: null,
     chartPoints: [],
@@ -150,12 +162,6 @@
     if (celsius <= 28) return "#fde047";
     if (celsius <= 32) return "#fb923c";
     return "#fb7185";
-  }
-
-  function formatCityFromTimezone(tz) {
-    if (!tz) return "Pronóstico local";
-    const city = tz.split("/").pop().replace(/_/g, " ");
-    return city === "Asuncion" ? "Asunción" : city;
   }
 
   function parseDateKey(dateKey) {
@@ -380,20 +386,20 @@
     $("statusBanner").classList.add("hidden");
   }
 
-  async function fetchWeather() {
+  async function fetchWeather(cityName = state.cityName) {
     const refreshBtn = $("refreshBtn");
     refreshBtn.classList.add("spinning");
     refreshBtn.disabled = true;
 
     try {
-      const response = await fetch(API_URL, { cache: "no-store" });
+      const response = await fetch(buildApiUrl(cityName), { cache: "no-store" });
       if (!response.ok) {
         throw new Error(`Error HTTP ${response.status} al consultar Open-Meteo.`);
       }
       const data = await response.json();
       state.usingSample = false;
       hideStatus();
-      applyData(data);
+      applyData(data, cityName);
     } catch (err) {
       console.error("Error fetching weather:", err);
       const hasData = Boolean(state.raw);
@@ -401,8 +407,8 @@
         $("loadingView").classList.add("hidden");
       }
       showStatus(
-        `No se pudo conectar con la API (${err.message}). Revisa tu conexión o carga los datos de ejemplo.`,
-        { type: "error", showSample: true }
+        `No se pudo cargar el pronóstico de ${cityName} (${err.message}). Revisa tu conexión e inténtalo de nuevo.`,
+        { type: "error", showSample: cityName === "Asunción" }
       );
     } finally {
       refreshBtn.classList.remove("spinning");
@@ -410,7 +416,8 @@
     }
   }
 
-  function applyData(data) {
+  function applyData(data, cityName) {
+    state.cityName = cityName;
     state.raw = data;
     state.days = processWeatherData(data);
     state.lastUpdated = new Date();
@@ -444,7 +451,7 @@
 
   function renderHeader() {
     const d = state.raw;
-    const city = formatCityFromTimezone(d.timezone);
+    const city = state.cityName;
     $("locationTitle").textContent = city;
     document.title = `Clima · ${city}`;
     $("locationMeta").textContent = `${d.latitude.toFixed(4)}°, ${d.longitude.toFixed(4)}° · Elevación ${Math.round(d.elevation)} m`;
@@ -541,7 +548,11 @@
       btn.addEventListener("click", () => {
         state.selectedDayIndex = Number(btn.dataset.dayIndex);
         renderHero();
-        renderDaysGrid();
+        grid.querySelectorAll(".day-card").forEach((card) => {
+          const isActive = Number(card.dataset.dayIndex) === state.selectedDayIndex;
+          card.classList.toggle("active", isActive);
+          card.setAttribute("aria-selected", String(isActive));
+        });
         renderChart();
         renderHourlyStrip();
       });
@@ -751,6 +762,29 @@
       tooltip.style.left = `${clampedPx}px`;
       tooltip.classList.remove("hidden");
 
+      const topRect = tooltip.getBoundingClientRect();
+      tooltip.classList.add("is-bottom");
+      const bottomRect = tooltip.getBoundingClientRect();
+      const maxLabel = [...svg.querySelectorAll("text")].find((label) =>
+        label.textContent.startsWith("Máx ")
+      );
+      const maxLabelRect = maxLabel?.getBoundingClientRect();
+      const overlapsMax = (tooltipRect) =>
+        maxLabelRect &&
+        tooltipRect.left < maxLabelRect.right &&
+        tooltipRect.right > maxLabelRect.left &&
+        tooltipRect.top < maxLabelRect.bottom &&
+        tooltipRect.bottom > maxLabelRect.top;
+      const topOverlapsMax = overlapsMax(topRect);
+      const bottomOverlapsMax = overlapsMax(bottomRect);
+      let showAtBottom = closest.y < height / 2;
+      if (showAtBottom && bottomOverlapsMax && !topOverlapsMax) {
+        showAtBottom = false;
+      } else if (!showAtBottom && topOverlapsMax && !bottomOverlapsMax) {
+        showAtBottom = true;
+      }
+      tooltip.classList.toggle("is-bottom", showAtBottom);
+
       const diff = closest.temp - state.chartAvg;
       $("tooltipTime").textContent = closest.label;
       $("tooltipTemp").textContent = `${formatTemp(closest.temp, 1)}${state.unit}`;
@@ -768,14 +802,11 @@
   function renderHourlyStrip() {
     const day = state.days[state.selectedDayIndex];
     const strip = $("hourlyStrip");
-    const jumpBtn = $("jumpNowBtn");
 
     $("hourlySubtitle").textContent = `${day.hours.length} registros horarios · ${formatDayLong(day.dateKey)}`;
 
     const min = day.min;
     const span = Math.max(day.max - day.min, 1);
-    const hasNow = Boolean(state.currentHourKey && day.dateKey === state.currentDateKey);
-    jumpBtn.classList.toggle("hidden", !hasNow);
 
     strip.innerHTML = day.hours
       .map((h, i) => {
@@ -802,14 +833,6 @@
       })
       .join("");
 
-    if (hasNow) {
-      const nowCard = strip.querySelector(".hour-card.is-now");
-      if (nowCard) {
-        requestAnimationFrame(() => {
-          nowCard.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
-        });
-      }
-    }
   }
 
   function renderInsights() {
@@ -901,8 +924,8 @@
     });
 
     // Refresh & retry
-    $("refreshBtn").addEventListener("click", fetchWeather);
-    $("retryBtn").addEventListener("click", fetchWeather);
+    $("refreshBtn").addEventListener("click", () => fetchWeather());
+    $("retryBtn").addEventListener("click", () => fetchWeather());
 
     // Load sample data explicitly on network error
     $("loadSampleBtn").addEventListener("click", () => {
@@ -911,22 +934,14 @@
         type: "info",
         showSample: false,
       });
-      applyData(SAMPLE_DATA);
-    });
-
-    // Jump to current hour in hourly strip
-    $("jumpNowBtn").addEventListener("click", () => {
-      const nowCard = $("hourlyStrip").querySelector(".hour-card.is-now");
-      if (nowCard) {
-        nowCard.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      }
+      applyData(SAMPLE_DATA, "Asunción");
     });
 
     // Copy API URL
     $("copyUrlBtn").addEventListener("click", async (e) => {
       const btn = e.currentTarget;
       try {
-        await navigator.clipboard.writeText(API_URL);
+        await navigator.clipboard.writeText(buildApiUrl(state.cityName));
         btn.textContent = "URL copiada";
       } catch {
         btn.textContent = "No se pudo copiar";
@@ -962,5 +977,9 @@
   }
 
   bindEvents();
+  if (!Object.hasOwn(CITIES, state.cityName)) {
+    state.cityName = "Asunción";
+    window.history.replaceState(null, "", "pronostico.html?ciudad=Asunci%C3%B3n");
+  }
   fetchWeather();
 })();

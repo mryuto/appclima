@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pronóstico del tiempo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="storm">
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+            <path d="M13 13l-2 4h3l-2 4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" id="locationTitle">Asunción</h1>
+          <p class="brand-subtitle" id="locationMeta">Cargando coordenadas…</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="icon-btn back-link" href="index.html">Cambiar ciudad</a>
+        <span class="pill-badge" id="timezoneBadge" title="Zona horaria">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span id="timezoneText">—</span>
+        </span>
+
+        <div class="unit-toggle" role="group" aria-label="Unidad de temperatura">
+          <button type="button" class="unit-btn active" data-unit="C" aria-pressed="true">°C</button>
+          <button type="button" class="unit-btn" data-unit="F" aria-pressed="false">°F</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="refreshBtn" title="Actualizar datos del clima" aria-label="Actualizar datos">
+          <svg class="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+          <span class="btn-label">Actualizar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status / Error banner -->
+    <div class="status-banner hidden" id="statusBanner" role="status" aria-live="polite">
+      <div class="status-banner-content">
+        <span class="status-dot" id="statusDot"></span>
+        <p id="statusMessage"></p>
+      </div>
+      <div class="status-banner-actions">
+        <button type="button" class="text-btn hidden" id="loadSampleBtn">Ver ejemplo</button>
+        <button type="button" class="text-btn" id="retryBtn">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- Loading skeleton -->
+    <section class="skeleton-grid" id="loadingView" aria-label="Cargando pronóstico">
+      <div class="skeleton-card skeleton-hero"></div>
+      <div class="skeleton-card skeleton-days"></div>
+      <div class="skeleton-card skeleton-chart"></div>
+    </section>
+
+    <!-- Main Dashboard -->
+    <main class="dashboard hidden" id="dashboard">
+      <!-- Advisory banner (shown for severe weather codes like storms/hail) -->
+      <div class="advisory-banner hidden" id="advisoryBanner" role="alert">
+        <div class="advisory-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        </div>
+        <div class="advisory-copy">
+          <strong id="advisoryTitle">Aviso meteorológico</strong>
+          <span id="advisoryText"></span>
+        </div>
+        <span class="wmo-chip" id="advisoryCode">WMO —</span>
+      </div>
+
+      <!-- Hero Current / Selected Day Overview -->
+      <section class="hero-card glass-card" aria-labelledby="heroDayLabel">
+        <div class="hero-left">
+          <div class="hero-eyebrow">
+            <span class="live-chip" id="heroLiveChip">
+              <span class="live-dot"></span>
+              <span id="heroContextLabel">Ahora</span>
+            </span>
+            <span class="hero-date" id="heroDayLabel">—</span>
+          </div>
+
+          <div class="hero-temp-row">
+            <div class="hero-icon-wrap" id="heroIconWrap" aria-hidden="true"></div>
+            <div class="hero-temp-block">
+              <div class="hero-temp" id="heroTemp">--°</div>
+              <div class="hero-condition" id="heroCondition">—</div>
+            </div>
+          </div>
+
+          <p class="hero-summary" id="heroSummary">—</p>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-tile">
+            <span class="stat-label">Máxima</span>
+            <strong class="stat-value stat-hot" id="statMax">--°</strong>
+            <span class="stat-sub" id="statMaxTime">--:--</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Mínima</span>
+            <strong class="stat-value stat-cool" id="statMin">--°</strong>
+            <span class="stat-sub" id="statMinTime">--:--</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Promedio</span>
+            <strong class="stat-value" id="statAvg">--°</strong>
+            <span class="stat-sub" id="statSpread">Amplitud —</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Código WMO</span>
+            <strong class="stat-value" id="statWmo">—</strong>
+            <span class="stat-sub" id="statElev">Elev. — m</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7-day forecast strip -->
+      <section class="panel glass-card" aria-labelledby="dailyHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="dailyHeading">Pronóstico de 7 días</h2>
+            <p class="panel-subtitle">Selecciona un día para ver su curva térmica y detalle por hora</p>
+          </div>
+          <span class="range-legend">
+            <span class="legend-dot legend-cool"></span>
+            <span id="weekMinLegend">--°</span>
+            <span class="legend-bar"></span>
+            <span id="weekMaxLegend">--°</span>
+            <span class="legend-dot legend-hot"></span>
+          </span>
+        </div>
+        <div class="days-grid" id="daysGrid" role="tablist" aria-label="Días del pronóstico"></div>
+      </section>
+
+      <!-- Interactive Temperature Chart -->
+      <section class="panel glass-card" aria-labelledby="chartHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="chartHeading">Temperatura por hora</h2>
+            <p class="panel-subtitle" id="chartSubtitle">Curva horaria para el día seleccionado</p>
+          </div>
+          <div class="segmented-control" role="tablist" aria-label="Rango del gráfico">
+            <button type="button" class="seg-btn active" data-mode="day" role="tab" aria-selected="true">24 horas</button>
+            <button type="button" class="seg-btn" data-mode="week" role="tab" aria-selected="false">7 días</button>
+          </div>
+        </div>
+
+        <div class="chart-stage" id="chartStage">
+          <svg id="tempChart" class="temp-chart" viewBox="0 0 920 300" role="img" aria-label="Gráfico de temperatura"></svg>
+          <div class="chart-tooltip hidden" id="chartTooltip" role="status">
+            <div class="tooltip-time" id="tooltipTime"></div>
+            <div class="tooltip-temp" id="tooltipTemp"></div>
+            <div class="tooltip-delta" id="tooltipDelta"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hourly breakdown list -->
+      <section class="panel glass-card" aria-labelledby="hourlyHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="hourlyHeading">Detalle hora por hora</h2>
+            <p class="panel-subtitle" id="hourlySubtitle">24 registros horarios en hora local</p>
+          </div>
+        </div>
+        <div class="hourly-strip" id="hourlyStrip"></div>
+      </section>
+
+      <!-- Weekly insights -->
+      <section class="insights-grid" aria-label="Resumen semanal">
+        <article class="insight-card glass-card">
+          <span class="insight-label">Pico de calor semanal</span>
+          <strong class="insight-value stat-hot" id="insightPeakTemp">--°</strong>
+          <p class="insight-meta" id="insightPeakMeta">—</p>
+        </article>
+        <article class="insight-card glass-card">
+          <span class="insight-label">Mínima semanal</span>
+          <strong class="insight-value stat-cool" id="insightLowTemp">--°</strong>
+          <p class="insight-meta" id="insightLowMeta">—</p>
+        </article>
+        <article class="insight-card glass-card">
+          <span class="insight-label">Media de la semana</span>
+          <strong class="insight-value" id="insightWeekAvg">--°</strong>
+          <p class="insight-meta" id="insightWeekHours">168 mediciones horarias</p>
+        </article>
+        <article class="insight-card glass-card">
+          <span class="insight-label">Condición predominante</span>
+          <strong class="insight-value insight-value-sm" id="insightDominant">—</strong>
+          <p class="insight-meta" id="insightStormDays">—</p>
+        </article>
+      </section>
+
+      <!-- API Metadata & Raw JSON Inspector -->
+      <footer class="api-footer glass-card">
+        <div class="api-meta-row">
+          <div class="api-meta-items" id="apiMetaItems"></div>
+          <div class="api-actions">
+            <button type="button" class="ghost-btn" id="copyUrlBtn">Copiar URL</button>
+            <button type="button" class="ghost-btn" id="toggleJsonBtn" aria-expanded="false" aria-controls="rawJsonDrawer">Ver JSON</button>
+          </div>
+        </div>
+        <div class="raw-json-drawer hidden" id="rawJsonDrawer">
+          <pre id="rawJsonPre"></pre>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="cities.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

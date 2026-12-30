@@ -175,6 +175,7 @@ button {
 .app-shell {
   position: relative;
   z-index: 1;
+  overflow-anchor: none;
   width: min(1160px, 100% - 32px);
   margin: 0 auto;
   padding: 24px 0 48px;
@@ -240,6 +241,168 @@ button {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.landing-page {
+  min-height: 100vh;
+}
+
+.landing-shell {
+  position: relative;
+  z-index: 1;
+  width: min(1120px, 100% - 40px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 34px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.landing-brand .brand-mark {
+  width: 42px;
+  height: 42px;
+}
+
+.landing-brand .brand-mark svg {
+  width: 21px;
+  height: 21px;
+}
+
+.landing-brand-country {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.landing-card {
+  width: min(560px, 100%);
+  margin: auto;
+  padding: clamp(28px, 6vw, 52px);
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 90% 0%, var(--accent-soft), transparent 46%);
+  pointer-events: none;
+}
+
+.landing-card > * {
+  position: relative;
+}
+
+.landing-kicker {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.landing-card h1 {
+  margin-top: 13px;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+}
+
+.landing-description {
+  max-width: 43ch;
+  margin-top: 14px;
+  color: var(--text-secondary);
+  font-size: 0.96rem;
+}
+
+.landing-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 32px;
+}
+
+.landing-field {
+  display: grid;
+  gap: 8px;
+}
+
+.landing-field label {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.landing-field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 15px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.landing-field select:focus-visible,
+.landing-submit:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.landing-field select:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.landing-submit {
+  min-height: 50px;
+  margin-top: 4px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: #081221;
+  font: inherit;
+  font-weight: 700;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.landing-submit:not(:disabled):hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.landing-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.landing-submit span {
+  font-size: 1.25rem;
+}
+
+.landing-note {
+  margin-top: 22px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  text-align: center;
 }
 
 .pill-badge {
@@ -813,6 +976,11 @@ button {
   z-index: 4;
 }
 
+.chart-tooltip.is-bottom {
+  top: auto;
+  bottom: 46px;
+}
+
 .tooltip-time {
   font-size: 0.75rem;
   color: var(--text-muted);
@@ -1048,6 +1216,20 @@ button {
     width: calc(100% - 20px);
     padding: 16px 0 36px;
     gap: 14px;
+  }
+
+  .landing-shell {
+    width: calc(100% - 28px);
+    padding: 20px 0;
+  }
+
+  .landing-card {
+    padding: 26px 22px;
+  }
+
+  .back-link {
+    padding: 8px 11px;
+    font-size: 0.78rem;
   }
 
   .btn-label {
