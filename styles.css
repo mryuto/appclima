@@ -175,6 +175,7 @@ button {
 .app-shell {
   position: relative;
   z-index: 1;
+  overflow-anchor: none;
   width: min(1160px, 100% - 32px);
   margin: 0 auto;
   padding: 24px 0 48px;
@@ -973,6 +974,11 @@ button {
   transform: translateX(-50%);
   transition: opacity 0.12s ease;
   z-index: 4;
+}
+
+.chart-tooltip.is-bottom {
+  top: auto;
+  bottom: 46px;
 }
 
 .tooltip-time {

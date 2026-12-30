@@ -548,7 +548,11 @@
       btn.addEventListener("click", () => {
         state.selectedDayIndex = Number(btn.dataset.dayIndex);
         renderHero();
-        renderDaysGrid();
+        grid.querySelectorAll(".day-card").forEach((card) => {
+          const isActive = Number(card.dataset.dayIndex) === state.selectedDayIndex;
+          card.classList.toggle("active", isActive);
+          card.setAttribute("aria-selected", String(isActive));
+        });
         renderChart();
         renderHourlyStrip();
       });
@@ -758,6 +762,29 @@
       tooltip.style.left = `${clampedPx}px`;
       tooltip.classList.remove("hidden");
 
+      const topRect = tooltip.getBoundingClientRect();
+      tooltip.classList.add("is-bottom");
+      const bottomRect = tooltip.getBoundingClientRect();
+      const maxLabel = [...svg.querySelectorAll("text")].find((label) =>
+        label.textContent.startsWith("Máx ")
+      );
+      const maxLabelRect = maxLabel?.getBoundingClientRect();
+      const overlapsMax = (tooltipRect) =>
+        maxLabelRect &&
+        tooltipRect.left < maxLabelRect.right &&
+        tooltipRect.right > maxLabelRect.left &&
+        tooltipRect.top < maxLabelRect.bottom &&
+        tooltipRect.bottom > maxLabelRect.top;
+      const topOverlapsMax = overlapsMax(topRect);
+      const bottomOverlapsMax = overlapsMax(bottomRect);
+      let showAtBottom = closest.y < height / 2;
+      if (showAtBottom && bottomOverlapsMax && !topOverlapsMax) {
+        showAtBottom = false;
+      } else if (!showAtBottom && topOverlapsMax && !bottomOverlapsMax) {
+        showAtBottom = true;
+      }
+      tooltip.classList.toggle("is-bottom", showAtBottom);
+
       const diff = closest.temp - state.chartAvg;
       $("tooltipTime").textContent = closest.label;
       $("tooltipTemp").textContent = `${formatTemp(closest.temp, 1)}${state.unit}`;
@@ -775,14 +802,11 @@
   function renderHourlyStrip() {
     const day = state.days[state.selectedDayIndex];
     const strip = $("hourlyStrip");
-    const jumpBtn = $("jumpNowBtn");
 
     $("hourlySubtitle").textContent = `${day.hours.length} registros horarios · ${formatDayLong(day.dateKey)}`;
 
     const min = day.min;
     const span = Math.max(day.max - day.min, 1);
-    const hasNow = Boolean(state.currentHourKey && day.dateKey === state.currentDateKey);
-    jumpBtn.classList.toggle("hidden", !hasNow);
 
     strip.innerHTML = day.hours
       .map((h, i) => {
@@ -809,14 +833,6 @@
       })
       .join("");
 
-    if (hasNow) {
-      const nowCard = strip.querySelector(".hour-card.is-now");
-      if (nowCard) {
-        requestAnimationFrame(() => {
-          nowCard.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
-        });
-      }
-    }
   }
 
   function renderInsights() {
@@ -908,8 +924,8 @@
     });
 
     // Refresh & retry
-    $("refreshBtn").addEventListener("click", fetchWeather);
-    $("retryBtn").addEventListener("click", fetchWeather);
+    $("refreshBtn").addEventListener("click", () => fetchWeather());
+    $("retryBtn").addEventListener("click", () => fetchWeather());
 
     // Load sample data explicitly on network error
     $("loadSampleBtn").addEventListener("click", () => {
@@ -919,14 +935,6 @@
         showSample: false,
       });
       applyData(SAMPLE_DATA, "Asunción");
-    });
-
-    // Jump to current hour in hourly strip
-    $("jumpNowBtn").addEventListener("click", () => {
-      const nowCard = $("hourlyStrip").querySelector(".hour-card.is-now");
-      if (nowCard) {
-        nowCard.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      }
     });
 
     // Copy API URL
